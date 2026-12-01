@@ -11,21 +11,32 @@ MODE=link
 FORCE=0
 DRY_RUN=0
 UNINSTALL=0
+CLAUDE_DIR_SET=0
+TARGET_SET=0
 installed=0
 skipped=0
 removed=0
 had_conflict=0
+CLAUDE=1
+CLAUDE_DIR="$HOME/.claude"
 
 usage() {
   cat <<'EOF'
 Usage: ./install.sh [options]
 
 Link the suse-techwriter agent and the SUSE skills from this repository into
-an OpenCode configuration directory. Entries that already exist are kept.
+an OpenCode configuration directory, and into ~/.claude when it exists. Entries
+that already exist are kept. With --target, ~/.claude is left alone unless you
+also pass --claude-dir.
 
 Options:
   --target DIR   Configuration directory. Default: $XDG_CONFIG_HOME/opencode,
                  or ~/.config/opencode when XDG_CONFIG_HOME is unset.
+  --claude-dir DIR
+                 Claude Code configuration directory. Default: ~/.claude.
+                 The Claude agent from claude/agents/ and the skills are
+                 installed there only if the directory already exists.
+  --no-claude    Do not touch the Claude Code directory.
   --copy         Copy the files instead of linking them.
   --force        Replace an entry that is in the way. A link is replaced. A
                  real file or directory is moved to <name>.bak-<timestamp>,
@@ -154,8 +165,16 @@ while [ $# -gt 0 ]; do
     --target)
       [ $# -ge 2 ] || { printf 'Missing value for --target\n' >&2; exit 2; }
       CONFIG_DIR=$(expand_path "$2")
+      TARGET_SET=1
       shift 2
       ;;
+    --claude-dir)
+      [ $# -ge 2 ] || { printf 'Missing value for --claude-dir\n' >&2; exit 2; }
+      CLAUDE_DIR=$(expand_path "$2")
+      CLAUDE_DIR_SET=1
+      shift 2
+      ;;
+    --no-claude) CLAUDE=0; shift ;;
     --copy) MODE=copy; shift ;;
     --force) FORCE=1; shift ;;
     --dry-run) DRY_RUN=1; shift ;;
@@ -167,46 +186,70 @@ done
 
 if [ "$UNINSTALL" -eq 1 ]; then
   [ "$MODE" = link ] || { printf -- '--uninstall removes links only, not copies\n' >&2; exit 2; }
-  printf 'Removing from %s\n\n' "$CONFIG_DIR"
-else
-  if [ -e "$CONFIG_DIR" ] && [ ! -d "$CONFIG_DIR" ]; then
-    printf 'Target exists and is not a directory: %s\n' "$CONFIG_DIR" >&2
-    exit 2
-  fi
-  printf 'Installing into %s\n\n' "$CONFIG_DIR"
-  prepare_dir "$CONFIG_DIR"
-  prepare_dir "$CONFIG_DIR/agents"
-  prepare_dir "$CONFIG_DIR/skills"
 fi
 
-for src in "$SCRIPT_DIR"/agents/*.md; do
-  [ -e "$src" ] || continue
-  name=$(basename "$src")
-  if [ "$UNINSTALL" -eq 1 ]; then
-    uninstall_entry "$CONFIG_DIR/agents/$name" "agents/$name"
-  else
-    install_entry "$src" "$CONFIG_DIR/agents/$name" "agents/$name"
-  fi
-done
+# sync_dir CONFIG_DIR AGENTS_SRC_DIR
+# Install into (or remove from) one configuration directory.
+sync_dir() {
+  dir=$1
+  agents_src=$2
 
-for src in "$SCRIPT_DIR"/skills/*/; do
-  [ -d "$src" ] || continue
-  src=${src%/}
-  name=$(basename "$src")
-  if [ ! -f "$src/SKILL.md" ]; then
-    printf 'skip skills/%s: no SKILL.md\n' "$name" >&2
-    continue
-  fi
   if [ "$UNINSTALL" -eq 1 ]; then
-    uninstall_entry "$CONFIG_DIR/skills/$name" "skills/$name"
+    printf 'Removing from %s\n\n' "$dir"
   else
-    install_entry "$src" "$CONFIG_DIR/skills/$name" "skills/$name"
+    if [ -e "$dir" ] && [ ! -d "$dir" ]; then
+      printf 'Target exists and is not a directory: %s\n' "$dir" >&2
+      exit 2
+    fi
+    printf 'Installing into %s\n\n' "$dir"
+    prepare_dir "$dir"
+    prepare_dir "$dir/agents"
+    prepare_dir "$dir/skills"
   fi
-done
 
-printf '\n'
+  for src in "$agents_src"/*.md; do
+    [ -e "$src" ] || continue
+    name=$(basename "$src")
+    if [ "$UNINSTALL" -eq 1 ]; then
+      uninstall_entry "$dir/agents/$name" "agents/$name"
+    else
+      install_entry "$src" "$dir/agents/$name" "agents/$name"
+    fi
+  done
+
+  for src in "$SCRIPT_DIR"/skills/*/; do
+    [ -d "$src" ] || continue
+    src=${src%/}
+    name=$(basename "$src")
+    if [ ! -f "$src/SKILL.md" ]; then
+      printf 'skip skills/%s: no SKILL.md\n' "$name" >&2
+      continue
+    fi
+    if [ "$UNINSTALL" -eq 1 ]; then
+      uninstall_entry "$dir/skills/$name" "skills/$name"
+    else
+      install_entry "$src" "$dir/skills/$name" "skills/$name"
+    fi
+  done
+  printf '\n'
+}
+
+if [ "$TARGET_SET" -eq 1 ] && [ "$CLAUDE_DIR_SET" -eq 0 ]; then
+  CLAUDE=0
+fi
+
+sync_dir "$CONFIG_DIR" "$SCRIPT_DIR/agents"
+
+if [ "$CLAUDE" -eq 1 ]; then
+  if [ -d "$CLAUDE_DIR" ]; then
+    sync_dir "$CLAUDE_DIR" "$SCRIPT_DIR/claude/agents"
+  else
+    printf 'Skipping Claude Code: %s does not exist\n\n' "$CLAUDE_DIR"
+  fi
+fi
+
 if [ "$UNINSTALL" -eq 1 ]; then
-  printf 'Removed %d. Run "opencode reload" to pick up the change.\n' "$removed"
+  printf 'Removed %d. Run "opencode reload" (and restart Claude Code) to pick up the change.\n' "$removed"
   exit 0
 fi
 
@@ -215,4 +258,4 @@ if [ "$had_conflict" -eq 1 ]; then
   printf 'Some entries were left alone. Resolve them, or rerun with --force.\n'
   exit 1
 fi
-printf 'Run "opencode reload" to pick up the changes.\n'
+printf 'Run "opencode reload" (and restart Claude Code, if installed there) to pick up the changes.\n'

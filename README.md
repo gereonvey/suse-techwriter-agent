@@ -4,7 +4,7 @@
 
 # SUSE Documentation AI Agent
 
-OpenCode skills and an agent for writing and reviewing SUSE documentation. The
+OpenCode skills and an agent (with a Claude Code port) for writing and reviewing SUSE documentation. The
 skills judge how a document is built and how it reads. The agent orchestrates
 them for drafting, auditing, and polishing.
 
@@ -22,6 +22,8 @@ Authoring and Publishing Suite).
 | `suse-product-documentation` | `skills/suse-product-documentation/` | Layout, file structure, and DocBook syntax for product documentation |
 | `suse-daps` | `skills/suse-daps/` | Validating and building with DAPS, on the host or in the toolchain container |
 | `suse-techwriter` | `agents/suse-techwriter.md` | Agent that selects the matching skill, performs the work, and validates with DAPS |
+| `suse-techwriter` (Claude Code) | `claude/agents/suse-techwriter.md` | Claude Code port of the agent, with the OpenCode permissions translated roughly |
+| Claude Code permissions | `claude/settings.snippet.json` | `allow`, `ask`, and `deny` rules to merge into a Claude Code `settings.json` |
 
 ## The skills
 
@@ -181,6 +183,8 @@ it replaces a link, and it moves a real file or directory to
 | Option | Effect |
 | --- | --- |
 | `--target DIR` | Install into another configuration directory, for example a project's `.opencode/` |
+| `--claude-dir DIR` | Install the Claude Code agent and skills into `DIR` instead of `~/.claude` |
+| `--no-claude` | Leave the Claude Code directory alone |
 | `--copy` | Copy the files instead of linking them |
 | `--dry-run` | Preview the changes and touch nothing |
 | `--uninstall` | Remove only the links that point into this repository |
@@ -201,6 +205,37 @@ ln -s "$PWD/skills/suse-daps" ~/.config/opencode/skills/
 For one project only, point the installer or the links at that project's
 `.opencode/` directory. Keep whole directories: the skill ID comes from the
 directory name, and the `references/` files must travel with `SKILL.md`.
+
+## Using this repository in Claude Code
+
+The skills use the standard `SKILL.md` format and work in Claude Code
+unchanged. The agent needs the Claude port in `claude/`, because Claude Code
+subagent frontmatter cannot hold per-path or per-command permission rules.
+`./install.sh` also installs the Claude port and the skills into `~/.claude`,
+but only when that directory already exists. With `--target`, it leaves
+`~/.claude` alone unless you also pass `--claude-dir`. To link the files by
+hand instead:
+
+```sh
+mkdir -p ~/.claude/{agents,skills}
+ln -s "$PWD/claude/agents/suse-techwriter.md" ~/.claude/agents/
+ln -s "$PWD/skills/suse-daps" ~/.claude/skills/
+# repeat for the other skill directories
+```
+
+For one project only, use that project's `.claude/` directory instead.
+
+The port differs from the OpenCode agent in these ways:
+
+- Frontmatter lists `tools` and preloads the four skills with `skills`. It
+  omits `Agent`, which matches the OpenCode `subagent: deny` rule.
+- The path and command rules live in `claude/settings.snippet.json`. Merge its
+  `permissions` block into your `.claude/settings.json`.
+- The translation is approximate. Claude Code cannot restrict `github.com` to the
+  `SUSE/` and `openSUSE/` paths, so the snippet allows the whole domain. Review
+  the snippet before you rely on it.
+
+When you change `agents/suse-techwriter.md`, update the Claude port to match.
 
 ### Using a skill directly
 
@@ -247,6 +282,10 @@ keeps the changes small and the findings easy to review.
 ├── install.sh                    # install the agent and skills into an OpenCode config
 ├── agents/
 │   └── suse-techwriter.md        # agent definition (OpenCode V2 frontmatter)
+├── claude/
+│   ├── agents/
+│   │   └── suse-techwriter.md    # Claude Code port of the agent
+│   └── settings.snippet.json     # Claude Code permission rules to merge
 ├── skills/
 │   ├── suse-documentation-style/
 │   │   ├── SKILL.md

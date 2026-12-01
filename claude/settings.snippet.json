@@ -1,0 +1,85 @@
+{
+  "permissions": {
+    "allow": [
+      "Skill(suse-documentation-style)",
+      "Skill(suse-product-documentation)",
+      "Skill(suse-best-practices-guide)",
+      "Skill(suse-daps)",
+
+      "Read(//**/skills/suse-documentation-style/**)",
+      "Read(//**/skills/suse-product-documentation/**)",
+      "Read(//**/skills/suse-best-practices-guide/**)",
+      "Read(//**/skills/suse-daps/**)",
+
+      "Bash(python3 */skills/suse-best-practices-guide/scripts/check-adoc.py*)",
+      "Bash(*/skills/suse-daps/scripts/daps-container.sh*)",
+      "Bash(bash */skills/suse-daps/scripts/daps-container.sh*)",
+      "Bash(*/skills/suse-daps/scripts/build-guide.sh*)",
+      "Bash(bash */skills/suse-daps/scripts/build-guide.sh*)",
+      "Bash(daps *)",
+      "Bash(xmllint *)",
+      "Bash(command -v *)",
+      "Bash(docker version *)",
+      "Bash(pdfinfo *)",
+      "Bash(qpdf --check *)",
+      "Bash(git status *)",
+      "Bash(git diff *)",
+      "Bash(git log *)",
+      "Bash(git show *)",
+
+      "WebFetch(domain:documentation.suse.com)",
+      "WebFetch(domain:github.com)",
+      "WebFetch(domain:raw.githubusercontent.com)",
+      "WebFetch(domain:build.opensuse.org)",
+      "WebFetch(domain:tdg.docbook.org)",
+
+      "Edit(adoc/*.adoc)",
+      "Edit(adoc/*.xml)",
+      "Edit(xml/*.xml)",
+      "Edit(xml/*.ent)",
+      "Edit(articles/*.xml)",
+      "Edit(concepts/*.xml)",
+      "Edit(tasks/*.xml)",
+      "Edit(references/*.xml)",
+      "Edit(glues/*.xml)",
+      "Edit(snippets/*.xml)",
+      "Edit(common/*.xml)",
+      "Edit(common/*.ent)",
+      "Edit(images/*.svg)",
+      "Edit(images/*.dia)",
+      "Edit(DC-*)"
+    ],
+    "ask": [
+      "Edit",
+      "Bash",
+      "WebFetch",
+      "WebSearch",
+      "Bash(rm *)",
+      "Bash(mv *)",
+      "Bash(chmod *)",
+      "Bash(chown *)"
+    ],
+    "deny": [
+      "Edit(build/**)",
+      "Edit(l10n/**)",
+      "Edit(.git/**)",
+      "Edit(tools/**)",
+      "Edit(skills/**)",
+      "Edit(**/skills/**)",
+      "Edit(agents/**)",
+      "Edit(**/agents/**)",
+
+      "Bash(git push *)",
+      "Bash(git reset --hard *)",
+      "Bash(sudo *)",
+      "Bash(dd *)",
+      "Bash(mkfs*)",
+      "Bash(shutdown*)",
+      "Bash(reboot*)",
+      "Bash(halt*)",
+      "Bash(poweroff*)",
+      "Bash(rm -rf /*)",
+      "Bash(rm -rf ~*)"
+    ]
+  }
+}

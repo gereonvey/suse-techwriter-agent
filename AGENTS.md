@@ -7,7 +7,9 @@ automatically. Keep it short: omit anything visible in the tree or the README.
 
 This repository ships OpenCode prompts, not documentation. The artifacts are
 `agents/*.md` and `skills/<id>/SKILL.md`, plus `install.sh`, which links both
-into an OpenCode configuration. There is no application code, build target, or
+into an OpenCode configuration. `claude/` holds a Claude Code port of the
+agent (`claude/agents/suse-techwriter.md`) and its permission rules
+(`claude/settings.snippet.json`). The skills are shared by both tools. There is no application code, build target, or
 test suite. Do not add DAPS projects, product documentation, build output, or
 translations here.
 
@@ -25,6 +27,8 @@ translations here.
   as documented here: https://opencode.ai/docs/skills/
 - Agents are following the OpenCode agent format in MarkDown with frontmatter, 
   as documented here: https://opencode.ai/docs/agents/ 
+- The Claude Code port in `claude/agents/` follows the Claude Code subagent
+  format, as documented here: https://code.claude.com/docs/en/sub-agents
 
 ## Editing a skill
 
@@ -53,6 +57,17 @@ translations here.
 - Keep the report format and the shared severity scale: Errors, Warnings,
   Suggestions, For suse-documentation-style.
 
+## Editing the Claude Code port
+
+- `agents/suse-techwriter.md` is the source. When you change its prompt body or
+  permissions, mirror the change in `claude/agents/suse-techwriter.md` and
+  `claude/settings.snippet.json`. Do not edit the OpenCode agent to suit Claude.
+- Claude subagent frontmatter holds only `tools`, `skills`, and similar fields.
+  Path and command rules belong in `claude/settings.snippet.json`.
+- Keep `Agent` out of `tools` to match `subagent: deny`, and keep the same
+  `deny` rules and guardrails as the OpenCode agent.
+- Do not duplicate skills under `claude/`. Both tools read `skills/`.
+
 ## Checking a change
 
 1. Compare the changed file with its siblings.
@@ -63,6 +78,17 @@ translations here.
    ```sh
    ./install.sh --target "$(mktemp -d)" --dry-run
    ```
+
+   To test the Claude install, pass a temporary directory to `--claude-dir` as
+   well. `--target` alone never touches `~/.claude`.
+
+4. For the Claude port, check that the JSON parses and the frontmatter is valid:
+
+   ```sh
+   python3 -m json.tool claude/settings.snippet.json
+   ```
+
+   Then start Claude Code in this directory and confirm the agent with `/agents`.
 
 Do not test the installer against `~/.config/opencode`. Do not delete anything
 outside a temporary directory. Do not commit or push unless the user asks.
